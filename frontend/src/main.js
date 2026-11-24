@@ -19,8 +19,51 @@ import VueApexCharts from 'vue3-apexcharts'
 let vueApp = null
 let mountedMainSection = null
 let previousMainSectionPadding = ''
+let pageHeadObserver = null
+let hiddenPageHeads = []
 let mountRetryTimer = null
 let mountAttempts = 0
+
+
+function hideFrappePageHead() {
+
+  document.querySelectorAll('.page-head').forEach((pageHead) => {
+
+    if (
+      pageHead.style.display === 'none' &&
+      hiddenPageHeads.some(
+        item => item.element === pageHead
+      )
+    ) {
+      return
+    }
+
+    hiddenPageHeads.push({
+      element: pageHead,
+      display: pageHead.style.display
+    })
+
+    pageHead.style.display = 'none'
+
+  })
+
+}
+
+
+function restoreFrappePageHeads() {
+
+  hiddenPageHeads.forEach(({ element, display }) => {
+    element.style.display = display
+  })
+
+  hiddenPageHeads = []
+
+  if (pageHeadObserver) {
+    pageHeadObserver.disconnect()
+    pageHeadObserver = null
+  }
+
+}
 
 
 function mountHRMSDashboard() {
@@ -75,6 +118,12 @@ function mountHRMSDashboard() {
   }
 
   document.body.classList.add('hrms-dashboard-topbar')
+  hideFrappePageHead()
+  pageHeadObserver = new MutationObserver(hideFrappePageHead)
+  pageHeadObserver.observe(document.body, {
+    childList: true,
+    subtree: true
+  })
   mountedMainSection = mainSection
   previousMainSectionPadding = mainSection.style.padding
 
@@ -219,6 +268,8 @@ function mountHRMSDashboard() {
  * Remove dashboard
  */
 function unmountHRMSDashboard() {
+
+  restoreFrappePageHeads()
 
   if (mountRetryTimer) {
     clearTimeout(mountRetryTimer)

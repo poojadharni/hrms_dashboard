@@ -1,3 +1,5 @@
-body.hrms-dashboard-topbar .page-head {
+body.hrms-dashboard-topbar .page-head,
+body.hrms-dashboard-topbar .page-head-inner,
+body.hrms-dashboard-topbar .layout-main-section > .page-head {
 	display: none !important;
 }
