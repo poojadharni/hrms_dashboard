@@ -51,7 +51,8 @@
 
         <button type="button"
           class="hidden h-10 min-w-0 flex-1 items-center justify-between gap-3 rounded-lg border border-[#e9e5f1] bg-[#faf9fd] px-3 text-left text-xs text-gray-500 hover:border-[#c9bddf] sm:flex"
-          :aria-label="t('Open HRMS search')" @click="openGlobalSearch">
+          ref="desktopSearchButton"
+          :aria-label="t('Open HRMS search')">
           <span class="flex min-w-0 items-center gap-2 truncate">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
@@ -65,7 +66,8 @@
         </button>
         <button type="button"
           class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#e9e5f1] text-[#625c70] hover:bg-purple-50 hover:text-[#453D89] sm:hidden"
-          :aria-label="t('Open HRMS search')" @click="openGlobalSearch">
+          ref="mobileSearchButton"
+          :aria-label="t('Open HRMS search')">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
             aria-hidden="true">
@@ -952,6 +954,8 @@ const unreadCount = ref(0);
 const notificationsOpen = ref(false);
 const notificationsLoading = ref(false);
 const navbarHeader = ref(null);
+const desktopSearchButton = ref(null);
+const mobileSearchButton = ref(null);
 const notificationPanelTop = ref(64);
 const workspaceMenuOpen = ref(false);
 const workspaceMenuItems = ref([]);
@@ -1194,9 +1198,35 @@ function openWorkspaceRoute(route) {
 }
 
 function openGlobalSearch() {
-  const openAwesomebar = window.frappe?.search?.open_awesomebar_from_global_search_shortcut;
+  const frappe = window.frappe;
+  const openAwesomebar = frappe?.search?.open_awesomebar_from_global_search_shortcut;
   if (typeof openAwesomebar === "function") {
     openAwesomebar();
+    return;
+  }
+
+  if (frappe?.ui?.keys?.handlers?.["ctrl+k"]?.length) {
+    const isMac = frappe.utils?.is_mac?.() === true;
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "k",
+        code: "KeyK",
+        keyCode: 75,
+        which: 75,
+        bubbles: true,
+        cancelable: true,
+        ctrlKey: !isMac,
+        metaKey: isMac,
+      })
+    );
+    if (document.querySelector("#navbar-search")?.closest(".modal")?.classList.contains("show")) {
+      return;
+    }
+  }
+
+  const globalSearch = frappe?.searchdialog?.search;
+  if (typeof globalSearch?.open_global_search_dialog === "function") {
+    globalSearch.open_global_search_dialog();
     return;
   }
 
@@ -1210,6 +1240,18 @@ function openGlobalSearch() {
   }
 
   searchButton.click();
+}
+
+function setupDeskSearch() {
+  const AwesomeBar = window.frappe?.search?.AwesomeBar;
+  const searchButtons = [desktopSearchButton.value, mobileSearchButton.value].filter(Boolean);
+
+  if (typeof AwesomeBar === "function") {
+    searchButtons.forEach((button) => new AwesomeBar().setup(button));
+    return;
+  }
+
+  searchButtons.forEach((button) => button.addEventListener("click", openGlobalSearch));
 }
 
 function openUserProfile() {
@@ -2166,6 +2208,7 @@ async function loadDashboard() {
 }
 
 onMounted(() => {
+  setupDeskSearch();
   loadWorkspaceMenu();
   loadDashboard();
   document.addEventListener("click", handleNavbarClickOutside, true);
@@ -2180,6 +2223,9 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (attendanceMessageTimer) clearTimeout(attendanceMessageTimer);
   if (notificationTimer) clearInterval(notificationTimer);
+  [desktopSearchButton.value, mobileSearchButton.value].filter(Boolean).forEach((button) => {
+    button.removeEventListener("click", openGlobalSearch);
+  });
   document.removeEventListener("click", handleNavbarClickOutside, true);
   document.removeEventListener("keydown", handleNavbarKeydown);
   window.removeEventListener("resize", updateNotificationPanelTop);
