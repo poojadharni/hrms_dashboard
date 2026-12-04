@@ -1194,9 +1194,15 @@ function openWorkspaceRoute(route) {
 }
 
 function openGlobalSearch() {
-  const searchButton = document.querySelector(
-    "#navbar-modal-search, #desktop-navbar-modal-search"
-  );
+  const openAwesomebar = window.frappe?.search?.open_awesomebar_from_global_search_shortcut;
+  if (typeof openAwesomebar === "function") {
+    openAwesomebar();
+    return;
+  }
+
+  const searchButton = Array.from(
+    document.querySelectorAll("#navbar-modal-search, #desktop-navbar-modal-search")
+  ).find((button) => button.getClientRects().length > 0 && !button.disabled);
 
   if (!searchButton) {
     console.error("Frappe's global search control is not available.");
