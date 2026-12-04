@@ -1,9 +1,13 @@
 <template>
-  <main class="min-h-screen bg-[#f8f7fc] px-3 py-3 text-[#25213a] sm:px-5 lg:px-8">
-    <header
-      class="dashboard-topbar sticky top-0 z-30 -mx-3 -mt-3 mb-4 border-b border-[#e9e5f1] bg-white/95 px-3 py-2 shadow-sm backdrop-blur sm:-mx-5 sm:px-5 lg:-mx-8 lg:px-8">
-      <div class="flex min-h-10 items-center gap-2 sm:gap-3">
-        <div class="relative shrink-0">
+  <main class="dashboard-root min-h-screen bg-[#f8f7fc] px-3 py-3 text-[#25213a] sm:px-5 lg:px-8">
+    <DemoEnvironmentBanner
+      :is-dark-theme="isDarkTheme"
+      class="-mx-3 -mt-3 sm:-mx-5 lg:-mx-8"
+    />
+    <header ref="navbarHeader"
+      class="dashboard-topbar sticky top-0 z-30 -mx-3 mb-4 border-b border-[#e9e5f1] bg-white/95 px-3 py-2 shadow-sm sm:-mx-5 sm:px-5 sm:backdrop-blur lg:-mx-8 lg:px-8">
+      <div class="flex min-h-10 flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
+        <div ref="workspaceMenu" class="relative shrink-0">
           <button type="button"
             class="flex min-h-10 items-center gap-2 rounded-lg border border-[#e9e5f1] bg-white px-2.5 text-left hover:border-[#c9bddf] sm:px-3"
             aria-haspopup="menu" :aria-expanded="workspaceMenuOpen" @click="workspaceMenuOpen = !workspaceMenuOpen">
@@ -29,9 +33,13 @@
           </button>
 
           <div v-if="workspaceMenuOpen"
-            class="absolute left-0 top-full z-50 mt-2 w-60 rounded-xl border border-[#e9e5f1] bg-white p-2 shadow-xl"
+            class="absolute left-0 top-full z-50 mt-2 w-[min(15rem,calc(100vw-1.5rem))] rounded-xl border border-[#e9e5f1] bg-white p-2 shadow-xl"
             role="menu">
-            <p class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-gray-500">{{ t("HRMS workspace") }}</p>
+            <div class="flex items-center justify-between px-3 py-1">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-gray-500">{{ t("HRMS workspace") }}</p>
+              <button type="button" class="grid h-8 w-8 place-items-center rounded-md text-gray-500 hover:bg-purple-50"
+                :aria-label="t('Close HRMS workspace menu')" @click="workspaceMenuOpen = false">×</button>
+            </div>
             <button v-for="item in workspaceMenuItems" :key="item.href" type="button"
               class="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold hover:bg-purple-50"
               role="menuitem" @click="openWorkspaceRoute(item.href)">{{ t(item.label) }}</button>
@@ -66,47 +74,33 @@
           </svg>
         </button>
 
-        <div ref="languagePicker" class="relative flex shrink-0 items-center gap-1.5" @pointerdown.stop>
-          <label for="dashboard-language" class="sr-only sm:not-sr-only text-[10px] font-semibold text-gray-600">
-            {{ t("Language") }}
-          </label>
-          <button id="dashboard-language" ref="languagePickerButton" type="button" :disabled="languageSaving"
-            :aria-label="t('Language')" aria-haspopup="listbox" :aria-expanded="languagePickerOpen"
-            aria-controls="dashboard-language-options"
-            class="flex h-9 w-24 items-center justify-between gap-1 rounded-md border border-[#e9e5f1] bg-white px-2 text-[10px] text-[#25213a] disabled:opacity-60 sm:w-32 sm:text-xs"
-            @click="toggleLanguagePicker">
-            <span class="truncate">{{ selectedLanguageLabel }}</span>
-            <svg class="shrink-0 text-gray-500" xmlns="http://www.w3.org/2000/svg" width="12" height="12"
-              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-              stroke-linejoin="round" aria-hidden="true">
-              <path d="m6 9 6 6 6-6" />
+        <div class="relative shrink-0">
+          <button type="button"
+            class="grid h-10 w-10 place-items-center rounded-lg border border-[#e9e5f1] text-[#625c70] hover:bg-purple-50 hover:text-[#453D89]"
+            role="switch" :aria-checked="isDarkTheme"
+            :aria-label="t(isDarkTheme ? 'Switch to light theme' : 'Switch to dark theme')"
+            :title="t(isDarkTheme ? 'Switch to light theme' : 'Switch to dark theme')"
+            @click="toggleDashboardTheme">
+            <svg v-if="isDarkTheme" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true">
+              <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
+            </svg>
+            <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
             </svg>
           </button>
-          <div v-if="languagePickerOpen"
-            class="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border border-[#e9e5f1] bg-white shadow-xl sm:w-64">
-            <div class="border-b border-[#eeeaf5] p-2">
-              <input ref="languageSearchInput" v-model="languageSearch" type="search"
-                :aria-label="t('Search languages')" :placeholder="t('Search languages...')"
-                class="h-9 w-full rounded-md border border-[#e9e5f1] px-3 text-xs text-[#25213a] outline-none focus:border-[#453D89]"
-                @keydown.esc="closeLanguagePicker(true)" />
-            </div>
-            <div id="dashboard-language-options" class="max-h-60 overflow-y-auto p-1" role="listbox"
-              :aria-label="t('Languages')">
-              <button v-for="language in filteredLanguages" :key="language.value" type="button" role="option"
-                :aria-selected="language.value === selectedLanguage"
-                class="block w-full truncate rounded-md px-3 py-2 text-left text-xs hover:bg-purple-50"
-                :class="language.value === selectedLanguage ? 'bg-purple-50 font-semibold text-[#453D89]' : 'text-[#25213a]'"
-                @click="selectLanguage(language.value)">
-                {{ language.label }}
-              </button>
-              <p v-if="!filteredLanguages.length" class="px-3 py-3 text-xs text-gray-500">
-                {{ t("No languages found.") }}
-              </p>
-            </div>
-          </div>
+          <p v-if="themeError"
+            class="absolute right-0 top-full z-50 mt-2 w-56 rounded-lg border border-red-200 bg-white p-2 text-xs text-red-600 shadow-lg"
+            role="alert">
+            {{ themeError }}
+          </p>
         </div>
 
-        <div class="relative shrink-0">
+        <div ref="notificationsMenu" class="relative shrink-0">
           <button type="button"
             class="relative grid h-10 w-10 place-items-center rounded-lg text-[#625c70] hover:bg-purple-50 hover:text-[#453D89]"
             :aria-label="t('Notifications')" :aria-expanded="notificationsOpen" @click="toggleNotifications">
@@ -122,12 +116,17 @@
             </span>
           </button>
           <section v-if="notificationsOpen"
-            class="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-[#e9e5f1] bg-white shadow-xl"
+            class="fixed left-3 right-3 top-[var(--navbar-bottom)] z-50 max-h-[calc(100dvh_-_var(--navbar-bottom)_-_0.75rem)] overflow-y-auto rounded-xl border border-[#e9e5f1] bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-none sm:w-80 sm:max-w-[calc(100vw-2rem)]"
+            :style="{ '--navbar-bottom': `${notificationPanelTop}px` }"
             :aria-label="t('Notifications')">
             <div class="flex items-center justify-between border-b border-[#eeeaf5] px-4 py-3">
               <h2 class="text-sm font-bold">{{ t("Notifications") }}</h2>
-              <button v-if="unreadCount" type="button" class="text-[10px] font-bold text-[#453D89]"
-                @click="markAllNotificationsRead">{{ t("Mark all read") }}</button>
+              <div class="flex items-center gap-3">
+                <button v-if="unreadCount" type="button" class="text-[10px] font-bold text-[#453D89]"
+                  @click="markAllNotificationsRead">{{ t("Mark all read") }}</button>
+                <button type="button" class="grid h-8 w-8 place-items-center rounded-md text-gray-500 hover:bg-purple-50"
+                  :aria-label="t('Close notifications')" @click="notificationsOpen = false">×</button>
+              </div>
             </div>
             <div class="max-h-80 overflow-y-auto">
               <p v-if="notificationsLoading" class="p-4 text-xs text-gray-500">{{ t("Loading notifications...") }}</p>
@@ -149,7 +148,7 @@
           </section>
         </div>
 
-        <div class="relative shrink-0">
+        <div ref="profileMenu" class="relative shrink-0">
           <button type="button"
             class="flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-purple-50"
             :aria-label="t('Administrator menu')" aria-haspopup="menu" :aria-expanded="profileMenuOpen"
@@ -167,17 +166,22 @@
             </svg>
           </button>
           <div v-if="profileMenuOpen"
-            class="absolute right-0 top-full z-50 mt-2 w-60 rounded-xl border border-[#e9e5f1] bg-white p-2 shadow-xl"
+            class="absolute right-0 top-full z-50 mt-2 w-[min(15rem,calc(100vw-1.5rem))] rounded-xl border border-[#e9e5f1] bg-white p-2 shadow-xl"
             role="menu" :aria-label="t('Administrator options')">
-            <div class="border-b border-[#eeeaf5] px-3 py-2">
-              <p class="truncate text-xs font-bold text-[#25213a]">{{ profileDisplayName }}</p>
-              <p class="mt-1 truncate text-[10px] text-gray-500">{{ loggedUser }}</p>
+            <div class="flex items-start justify-between border-b border-[#eeeaf5] px-3 py-2">
+              <div class="min-w-0">
+                <p class="truncate text-xs font-bold text-[#25213a]">{{ profileDisplayName }}</p>
+                <p class="mt-1 truncate text-[10px] text-gray-500">{{ loggedUser }}</p>
+              </div>
+              <button type="button" class="grid h-8 w-8 shrink-0 place-items-center rounded-md text-gray-500 hover:bg-purple-50"
+                :aria-label="t('Close administrator menu')" @click="profileMenuOpen = false">×</button>
             </div>
-            <p v-if="languageSaving" class="px-3 py-2 text-[10px] text-gray-500">{{ t("Saving language...") }}</p>
-            <p v-if="languageError" class="px-3 py-2 text-[10px] text-red-600" role="alert">{{ languageError }}</p>
             <button type="button"
               class="w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-[#453D89] hover:bg-purple-50"
               role="menuitem" @click="openUserProfile">{{ t("Profile") }}</button>
+            <button type="button"
+              class="w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-[#453D89] hover:bg-purple-50"
+              role="menuitem" @click="openTranslator">{{ t("Translator") }}</button>
             <button type="button"
               class="w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-[#453D89] hover:bg-purple-50"
               role="menuitem" @click="openHrSettings">{{ t("Settings") }}</button>
@@ -212,9 +216,6 @@
             {{ t("Good") }} {{ greeting }} <span class="text-[#FFD8EF]">{{ displayName }}</span>
           </h1>
 
-          <!-- <p class="mt-2 max-w-xl text-xs leading-5 text-white/80 sm:text-sm">
-            Good {{ greeting }}, {{ displayName }}.
-          </p> -->
 
           <div class="mt-4 flex flex-wrap gap-2">
             <button class="rounded-lg bg-white px-4 py-2.5 text-xs font-extrabold text-[#453D89]"
@@ -873,12 +874,12 @@
 import {
   ref,
   computed,
-  nextTick,
   onMounted,
   onBeforeUnmount,
   defineComponent,
   h,
 } from "vue";
+import DemoEnvironmentBanner from "../components/DemoEnvironmentBanner.vue";
 
 function t(text) {
   return window.frappe?._ ? window.frappe._(text) : text;
@@ -950,40 +951,24 @@ const notifications = ref([]);
 const unreadCount = ref(0);
 const notificationsOpen = ref(false);
 const notificationsLoading = ref(false);
+const navbarHeader = ref(null);
+const notificationPanelTop = ref(64);
 const workspaceMenuOpen = ref(false);
 const workspaceMenuItems = ref([]);
+const workspaceMenu = ref(null);
 const profileMenuOpen = ref(false);
-const selectedLanguage = ref(window.frappe?.boot?.lang || "en");
-const languageSaving = ref(false);
-const languageError = ref("");
-const languagePicker = ref(null);
-const languagePickerButton = ref(null);
-const languageSearchInput = ref(null);
-const languagePickerOpen = ref(false);
-const languageSearch = ref("");
-const availableLanguages = computed(() => {
-  const languages = Object.entries(window.frappe?.boot?.lang_dict || {})
-    .map(([label, value]) => ({ label, value }))
-    .sort((a, b) => a.label.localeCompare(b.label));
-
-  if (!languages.some((language) => language.value === selectedLanguage.value)) {
-    languages.push({ label: selectedLanguage.value, value: selectedLanguage.value });
-  }
-
-  return languages;
-});
-const selectedLanguageLabel = computed(() =>
-  availableLanguages.value.find((language) => language.value === selectedLanguage.value)?.label || selectedLanguage.value
+const profileMenu = ref(null);
+const notificationsMenu = ref(null);
+const initialTheme = document.documentElement.getAttribute("data-theme-mode");
+const selectedTheme = ref(
+  initialTheme === "light" || initialTheme === "dark"
+    ? initialTheme
+    : document.documentElement.getAttribute("data-theme") === "dark"
+      ? "dark"
+      : "light"
 );
-const filteredLanguages = computed(() => {
-  const query = languageSearch.value.trim().toLocaleLowerCase();
-  if (!query) return availableLanguages.value;
-
-  return availableLanguages.value.filter(({ label, value }) =>
-    `${label} ${value}`.toLocaleLowerCase().includes(query)
-  );
-});
-
+const isDarkTheme = computed(() => selectedTheme.value === "dark");
+const themeError = ref("");
 const attendanceSummary = ref({
   present: 0,
   absent: 0,
@@ -1231,61 +1216,65 @@ function openUserProfile() {
   window.frappe.set_route("Form", "User", loggedUser.value);
 }
 
-function toggleLanguagePicker() {
-  if (languagePickerOpen.value) {
-    closeLanguagePicker();
+function eventIsInside(event, element) {
+  return Boolean(
+    element &&
+    (event.composedPath?.().includes(element) || element.contains(event.target))
+  );
+}
+
+function handleNavbarClickOutside(event) {
+  if (workspaceMenuOpen.value && !eventIsInside(event, workspaceMenu.value)) {
+    workspaceMenuOpen.value = false;
+  }
+  if (profileMenuOpen.value && !eventIsInside(event, profileMenu.value)) {
+    profileMenuOpen.value = false;
+  }
+  if (notificationsOpen.value && !eventIsInside(event, notificationsMenu.value)) {
+    notificationsOpen.value = false;
+  }
+}
+
+function handleNavbarKeydown(event) {
+  if (event.key !== "Escape") return;
+  workspaceMenuOpen.value = false;
+  profileMenuOpen.value = false;
+  notificationsOpen.value = false;
+}
+
+function updateNotificationPanelTop() {
+  notificationPanelTop.value = Math.ceil(navbarHeader.value?.getBoundingClientRect().bottom ?? 56) + 8;
+}
+
+async function changeDashboardTheme(theme) {
+  if (theme !== "light" && theme !== "dark") return;
+
+  if (typeof window.frappe?.xcall !== "function") {
+    themeError.value = t("Theme switching is unavailable.");
+    console.error("Frappe theme switching is not available.");
     return;
   }
 
-  languagePickerOpen.value = true;
-  nextTick(() => languageSearchInput.value?.focus());
-}
-
-function closeLanguagePicker(returnFocus = false) {
-  languagePickerOpen.value = false;
-  languageSearch.value = "";
-  if (returnFocus) nextTick(() => languagePickerButton.value?.focus());
-}
-
-function handleLanguagePickerClickOutside(event) {
-  const picker = languagePicker.value;
-  if (languagePickerOpen.value && picker && !picker.contains(event.target)) {
-    closeLanguagePicker();
-  }
-}
-
-function selectLanguage(language) {
-  closeLanguagePicker();
-  changeLanguage(language);
-}
-
-async function changeLanguage(language) {
-  const currentLanguage = window.frappe?.boot?.lang || "en";
-  languageError.value = "";
-
-  if (language === currentLanguage) return;
-
-  selectedLanguage.value = language;
-  languageSaving.value = true;
+  const root = document.documentElement;
+  const previousTheme = selectedTheme.value;
+  themeError.value = "";
+  selectedTheme.value = theme;
+  root.setAttribute("data-theme-mode", theme);
 
   try {
-    await frappeRequest("/api/method/frappe.client.set_value", {
-      method: "POST",
-      body: JSON.stringify({
-        doctype: "User",
-        name: loggedUser.value,
-        fieldname: "language",
-        value: language,
-      }),
+    await window.frappe.xcall("frappe.core.doctype.user.user.switch_theme", {
+      theme: theme === "dark" ? "Dark" : "Light",
     });
-    window.location.reload();
   } catch (error) {
-    console.error("Could not update dashboard language:", error);
-    selectedLanguage.value = currentLanguage;
-    languageError.value = t("Unable to update your language. Please try again.");
-  } finally {
-    languageSaving.value = false;
+    console.error("Could not change dashboard theme:", error);
+    selectedTheme.value = previousTheme;
+    root.setAttribute("data-theme-mode", previousTheme);
+    themeError.value = t("Unable to change the theme. Please try again.");
   }
+}
+
+function toggleDashboardTheme() {
+  changeDashboardTheme(isDarkTheme.value ? "light" : "dark");
 }
 
 function openHrSettings() {
@@ -1296,6 +1285,17 @@ function openHrSettings() {
   }
 
   window.frappe.set_route("Form", "HR Settings", "HR Settings");
+}
+
+function openTranslator() {
+  profileMenuOpen.value = false;
+  const openDeskTranslator = window.frappe?.custom_login?.translator?.open;
+  if (typeof openDeskTranslator !== "function") {
+    console.error("The Desk Translator is not available.");
+    return;
+  }
+
+  openDeskTranslator();
 }
 
 function signOut() {
@@ -1527,7 +1527,9 @@ async function loadNotifications() {
 }
 
 async function toggleNotifications() {
-  notificationsOpen.value = !notificationsOpen.value;
+  const opening = !notificationsOpen.value;
+  if (opening) updateNotificationPanelTop();
+  notificationsOpen.value = opening;
   if (notificationsOpen.value) await loadNotifications();
 }
 
@@ -2160,7 +2162,9 @@ async function loadDashboard() {
 onMounted(() => {
   loadWorkspaceMenu();
   loadDashboard();
-  document.addEventListener("pointerdown", handleLanguagePickerClickOutside);
+  document.addEventListener("click", handleNavbarClickOutside, true);
+  document.addEventListener("keydown", handleNavbarKeydown);
+  window.addEventListener("resize", updateNotificationPanelTop);
 
   notificationTimer = setInterval(() => {
     if (!notificationsOpen.value) loadNotifications();
@@ -2170,7 +2174,9 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (attendanceMessageTimer) clearTimeout(attendanceMessageTimer);
   if (notificationTimer) clearInterval(notificationTimer);
-  document.removeEventListener("pointerdown", handleLanguagePickerClickOutside);
+  document.removeEventListener("click", handleNavbarClickOutside, true);
+  document.removeEventListener("keydown", handleNavbarKeydown);
+  window.removeEventListener("resize", updateNotificationPanelTop);
 });
 </script>
 
@@ -2187,6 +2193,84 @@ onBeforeUnmount(() => {
 }
 
 input[type="date"] {
-  color-scheme: light;
+  color-scheme: inherit;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root) {
+  color-scheme: dark;
+  background-color: #17161f;
+  color: #eceaf2;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root .dashboard-topbar) {
+  background-color: rgb(33 31 43 / 95%) !important;
+  border-color: #383544 !important;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root .bg-white) {
+  background-color: #211f2b !important;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root .bg-white\/95) {
+  background-color: rgb(33 31 43 / 95%) !important;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root .bg-\[\#faf9fd\]),
+:global(:host([data-theme="dark"]) .dashboard-root .bg-\[\#faf8fd\]) {
+  background-color: #292633 !important;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root .bg-purple-50),
+:global(:host([data-theme="dark"]) .dashboard-root .bg-pink-50) {
+  background-color: #332941 !important;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root .bg-\[\#faf4fc\]) {
+  background-color: #332941 !important;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root .bg-emerald-50) {
+  background-color: #17342d !important;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root .bg-red-50) {
+  background-color: #3b242b !important;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root .bg-orange-50) {
+  background-color: #3a2c20 !important;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root [class*="border-[#e9e5f1]"]),
+:global(:host([data-theme="dark"]) .dashboard-root [class*="border-[#eeeaf5]"]),
+:global(:host([data-theme="dark"]) .dashboard-root [class*="border-[#f2eff7]"]),
+:global(:host([data-theme="dark"]) .dashboard-root [class*="border-purple-100"]),
+:global(:host([data-theme="dark"]) .dashboard-root [class*="border-purple-50"]) {
+  border-color: #383544 !important;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root [class*="divide-purple-50"] > :not([hidden]) ~ :not([hidden])) {
+  border-color: #383544 !important;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root .text-gray-700),
+:global(:host([data-theme="dark"]) .dashboard-root .text-gray-600),
+:global(:host([data-theme="dark"]) .dashboard-root .text-gray-500) {
+  color: #b7b3c2 !important;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root .text-gray-400) {
+  color: #898595 !important;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root .text-\[\#25213a\]),
+:global(:host([data-theme="dark"]) .dashboard-root .text-\[\#453D89\]),
+:global(:host([data-theme="dark"]) .dashboard-root .text-\[\#625c70\]) {
+  color: #d7cdf8 !important;
+}
+
+:global(:host([data-theme="dark"]) .dashboard-root .hover\:bg-purple-50:hover),
+:global(:host([data-theme="dark"]) .dashboard-root .hover\:bg-pink-50:hover) {
+  background-color: #3b304a !important;
 }
 </style>
