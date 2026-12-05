@@ -255,10 +255,22 @@ function openWorkspaceRoute(route) {
 
 function openGlobalSearch() {
   const frappe = window.frappe;
+  const isAwesomeBarOpen = () =>
+    Boolean(document.querySelector("#navbar-search")?.closest(".modal")?.classList.contains("show"));
+  const wasAwesomeBarOpen = isAwesomeBarOpen();
+  const searchButton = Array.from(
+    document.querySelectorAll("#navbar-modal-search, #desktop-navbar-modal-search, .navbar-modal-search-mobile")
+  ).find((button) => button.getClientRects().length > 0 && !button.disabled);
+
+  if (searchButton) {
+    searchButton.click();
+    if (wasAwesomeBarOpen || isAwesomeBarOpen()) return;
+  }
+
   const openAwesomebar = frappe?.search?.open_awesomebar_from_global_search_shortcut;
   if (typeof openAwesomebar === "function") {
     openAwesomebar();
-    return;
+    if (wasAwesomeBarOpen || isAwesomeBarOpen()) return;
   }
 
   if (frappe?.ui?.keys?.handlers?.["ctrl+k"]?.length) {
@@ -275,9 +287,7 @@ function openGlobalSearch() {
         metaKey: isMac,
       })
     );
-    if (document.querySelector("#navbar-search")?.closest(".modal")?.classList.contains("show")) {
-      return;
-    }
+    if (wasAwesomeBarOpen || isAwesomeBarOpen()) return;
   }
 
   const globalSearch = frappe?.searchdialog?.search;
@@ -286,25 +296,11 @@ function openGlobalSearch() {
     return;
   }
 
-  const searchButton = Array.from(
-    document.querySelectorAll("#navbar-modal-search, #desktop-navbar-modal-search")
-  ).find((button) => button.getClientRects().length > 0 && !button.disabled);
-  if (!searchButton) {
-    console.error("Frappe's global search control is not available.");
-    return;
-  }
-  searchButton.click();
+  console.error("Frappe's global search control is not available.");
 }
 
 function setupDeskSearch() {
-  const AwesomeBar = window.frappe?.search?.AwesomeBar;
   const searchButtons = [desktopSearchButton.value, mobileSearchButton.value].filter(Boolean);
-
-  if (typeof AwesomeBar === "function") {
-    searchButtons.forEach((button) => new AwesomeBar().setup(button));
-    return;
-  }
-
   searchButtons.forEach((button) => button.addEventListener("click", openGlobalSearch));
 }
 
