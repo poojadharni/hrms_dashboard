@@ -52,7 +52,7 @@
         <button type="button"
           class="hidden h-10 min-w-0 flex-1 items-center justify-between gap-3 rounded-lg border border-[#e9e5f1] bg-[#faf9fd] px-3 text-left text-xs text-gray-500 hover:border-[#c9bddf] sm:flex"
           ref="desktopSearchButton"
-          :aria-label="t('Open HRMS search')">
+          :aria-label="t('Open Frappe Desk search')">
           <span class="flex min-w-0 items-center gap-2 truncate">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
@@ -60,14 +60,14 @@
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-4-4" />
             </svg>
-            {{ t("Search employees, records...") }}
+            {{ t("Search or type a command") }}
           </span>
           <kbd class="shrink-0 rounded border border-[#e9e5f1] bg-white px-1.5 py-0.5 text-[10px]">Ctrl+K</kbd>
         </button>
         <button type="button"
           class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#e9e5f1] text-[#625c70] hover:bg-purple-50 hover:text-[#453D89] sm:hidden"
           ref="mobileSearchButton"
-          :aria-label="t('Open HRMS search')">
+          :aria-label="t('Open Frappe Desk search')">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
             aria-hidden="true">
@@ -1197,55 +1197,26 @@ function openWorkspaceRoute(route) {
   openRoute(route);
 }
 
-function openGlobalSearch() {
+function openDeskSearch() {
   const frappe = window.frappe;
-  const isAwesomeBarOpen = () =>
-    Boolean(document.querySelector("#navbar-search")?.closest(".modal")?.classList.contains("show"));
-  const wasAwesomeBarOpen = isAwesomeBarOpen();
-  const searchButton = Array.from(
-    document.querySelectorAll("#navbar-modal-search, #desktop-navbar-modal-search, .navbar-modal-search-mobile")
-  ).find((button) => button.getClientRects().length > 0 && !button.disabled);
-
-  if (searchButton) {
-    searchButton.click();
-    if (wasAwesomeBarOpen || isAwesomeBarOpen()) return;
-  }
-
   const openAwesomebar = frappe?.search?.open_awesomebar_from_global_search_shortcut;
   if (typeof openAwesomebar === "function") {
     openAwesomebar();
-    if (wasAwesomeBarOpen || isAwesomeBarOpen()) return;
-  }
-
-  if (frappe?.ui?.keys?.handlers?.["ctrl+k"]?.length) {
-    const isMac = frappe.utils?.is_mac?.() === true;
-    window.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "k",
-        code: "KeyK",
-        keyCode: 75,
-        which: 75,
-        bubbles: true,
-        cancelable: true,
-        ctrlKey: !isMac,
-        metaKey: isMac,
-      })
-    );
-    if (wasAwesomeBarOpen || isAwesomeBarOpen()) return;
-  }
-
-  const globalSearch = frappe?.searchdialog?.search;
-  if (typeof globalSearch?.open_global_search_dialog === "function") {
-    globalSearch.open_global_search_dialog();
     return;
   }
 
-  console.error("Frappe's global search control is not available.");
+  const searchButton = document.querySelector("#navbar-modal-search");
+  if (searchButton instanceof HTMLElement) {
+    searchButton.click();
+    return;
+  }
+
+  console.error("Frappe Desk's Awesome Bar is not available.");
 }
 
 function setupDeskSearch() {
   const searchButtons = [desktopSearchButton.value, mobileSearchButton.value].filter(Boolean);
-  searchButtons.forEach((button) => button.addEventListener("click", openGlobalSearch));
+  searchButtons.forEach((button) => button.addEventListener("click", openDeskSearch));
 }
 
 function openUserProfile() {
@@ -2260,7 +2231,7 @@ onBeforeUnmount(() => {
   if (attendanceMessageTimer) clearTimeout(attendanceMessageTimer);
   if (notificationTimer) clearInterval(notificationTimer);
   [desktopSearchButton.value, mobileSearchButton.value].filter(Boolean).forEach((button) => {
-    button.removeEventListener("click", openGlobalSearch);
+    button.removeEventListener("click", openDeskSearch);
   });
   document.removeEventListener("click", handleNavbarClickOutside, true);
   document.removeEventListener("keydown", handleNavbarKeydown);
