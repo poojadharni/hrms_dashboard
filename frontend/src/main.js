@@ -5,7 +5,6 @@ import { createApp, h, ref } from 'vue'
 import router from './router'
 
 import App from './App.vue'
-import GlobalNavbar from './components/GlobalNavbar.vue'
 import DemoEnvironmentBanner from './components/DemoEnvironmentBanner.vue'
 
 import {
@@ -26,35 +25,11 @@ let hiddenPageHeads = []
 let mountRetryTimer = null
 let mountAttempts = 0
 let themeObserver = null
-let globalNavbarApp = null
-let globalNavbarRetryTimer = null
-let globalNavbarAttempts = 0
-let globalNavbarThemeObserver = null
 let deskBannerApp = null
 let deskBannerRetryTimer = null
 let deskBannerAttempts = 0
 let deskBannerThemeObserver = null
 
-
-function unmountGlobalNavbar() {
-  if (globalNavbarRetryTimer) {
-    clearTimeout(globalNavbarRetryTimer)
-    globalNavbarRetryTimer = null
-  }
-
-  globalNavbarAttempts = 0
-  if (globalNavbarThemeObserver) {
-    globalNavbarThemeObserver.disconnect()
-    globalNavbarThemeObserver = null
-  }
-
-  if (globalNavbarApp) {
-    globalNavbarApp.unmount()
-    globalNavbarApp = null
-  }
-
-  document.getElementById('hrms-dashboard-global-navbar-host')?.remove()
-}
 
 function unmountDeskDemoBanner() {
   if (deskBannerRetryTimer) {
@@ -214,111 +189,6 @@ function addHRMSDashboardMenuItem() {
     })
   }
 }
-
-function mountGlobalNavbar() {
-  if (
-    !window.frappe ||
-    frappe.get_route()?.[0] === 'hrms_dashboard' ||
-    isDeskHomeRoute()
-  ) {
-    return false
-  }
-
-  const currentPage = frappe.container?.page
-  const pageContainer =
-    currentPage?.closest?.('.page-container') ||
-    (currentPage?.classList?.contains('page-container') ? currentPage : null) ||
-    [...document.querySelectorAll('.page-container')].find(
-      page => page.getClientRects().length > 0
-    )
-
-  if (!pageContainer) {
-    return false
-  }
-
-  const existingHost = document.getElementById('hrms-dashboard-global-navbar-host')
-  if (existingHost?.parentElement === pageContainer && globalNavbarApp) {
-    return true
-  }
-
-  unmountGlobalNavbar()
-
-  const host = document.createElement('div')
-  host.id = 'hrms-dashboard-global-navbar-host'
-  const syncGlobalNavbarTheme = () => {
-    host.setAttribute(
-      'data-theme',
-      document.documentElement.getAttribute('data-theme') === 'dark'
-        ? 'dark'
-        : 'light'
-    )
-  }
-  syncGlobalNavbarTheme()
-  globalNavbarThemeObserver = new MutationObserver(syncGlobalNavbarTheme)
-  globalNavbarThemeObserver.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['data-theme']
-  })
-
-  const pageHead = [...pageContainer.children].find(
-    child => child.classList.contains('page-head')
-  )
-
-  if (pageHead) {
-    pageContainer.insertBefore(host, pageHead)
-  } else {
-    pageContainer.prepend(host)
-  }
-
-  const shadow = host.attachShadow({ mode: 'open' })
-  const css = document.createElement('link')
-  css.rel = 'stylesheet'
-  css.href = '/assets/hrms_dashboard/frontend/index.css'
-  shadow.appendChild(css)
-
-  const container = document.createElement('div')
-  container.id = 'hrms-dashboard-global-navbar'
-  container.style.width = '100%'
-  container.style.boxSizing = 'border-box'
-  shadow.appendChild(container)
-
-  globalNavbarApp = createApp(GlobalNavbar)
-  globalNavbarApp.mount(container)
-
-  return true
-}
-
-
-function mountGlobalNavbarWhenReady() {
-  if (
-    !window.frappe ||
-    frappe.get_route()?.[0] === 'hrms_dashboard' ||
-    isDeskHomeRoute()
-  ) {
-    unmountGlobalNavbar()
-    return
-  }
-
-  if (mountGlobalNavbar()) {
-    globalNavbarAttempts = 0
-    return
-  }
-
-  globalNavbarAttempts += 1
-  if (globalNavbarAttempts >= 30) {
-    console.error(
-      'HRMS navbar could not mount because the Frappe page container was not available'
-    )
-    globalNavbarAttempts = 0
-    return
-  }
-
-  globalNavbarRetryTimer = setTimeout(() => {
-    globalNavbarRetryTimer = null
-    mountGlobalNavbarWhenReady()
-  }, 100)
-}
-
 
 function hideFrappePageHead() {
 
@@ -699,7 +569,6 @@ function checkRoute() {
     route[0] === 'hrms_dashboard'
   ) {
     unmountDeskDemoBanner()
-    unmountGlobalNavbar()
 
     if (mountRetryTimer) {
       clearTimeout(mountRetryTimer)
@@ -712,7 +581,6 @@ function checkRoute() {
     }, 300)
 
   } else if (isDeskHomeRoute(route)) {
-    unmountGlobalNavbar()
     unmountHRMSDashboard()
     mountDeskDemoBannerWhenReady()
 
@@ -720,16 +588,6 @@ function checkRoute() {
     unmountDeskDemoBanner()
 
     unmountHRMSDashboard()
-
-    if (globalNavbarRetryTimer) {
-      clearTimeout(globalNavbarRetryTimer)
-    }
-
-    globalNavbarRetryTimer = setTimeout(() => {
-      globalNavbarRetryTimer = null
-      mountGlobalNavbarWhenReady()
-    }, 300)
-
   }
 }
 

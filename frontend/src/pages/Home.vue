@@ -1265,7 +1265,49 @@ function eventIsInside(event, element) {
   );
 }
 
+function handleFrappeSearchClickOutside(event) {
+  const searchTriggerSelectors =
+    "#navbar-modal-search, #desktop-navbar-modal-search, .navbar-search-bar";
+  const clickedSearchTrigger =
+    [desktopSearchButton.value, mobileSearchButton.value].some((button) =>
+      eventIsInside(event, button)
+    ) ||
+    event.composedPath?.().some(
+      (element) => element instanceof Element && element.matches(searchTriggerSelectors)
+    );
+
+  if (clickedSearchTrigger) return;
+
+  const awesomeBar = document.querySelector("#navbar-search")?.closest(".modal");
+  if (
+    awesomeBar?.classList.contains("show") &&
+    !eventIsInside(event, awesomeBar.querySelector(".modal-dialog"))
+  ) {
+    const modal = window.jQuery?.(awesomeBar);
+    if (typeof modal?.modal !== "function") {
+      console.error("Frappe's Awesome Bar could not be closed.");
+      return;
+    }
+    modal.modal("hide");
+  }
+
+  const globalSearchDialog = window.frappe?.searchdialog?.search?.search_dialog;
+  const globalSearchModal = globalSearchDialog?.$wrapper?.[0];
+  if (
+    globalSearchModal?.classList.contains("show") &&
+    !eventIsInside(event, globalSearchModal.querySelector(".modal-dialog"))
+  ) {
+    if (typeof globalSearchDialog.hide !== "function") {
+      console.error("Frappe's global search dialog could not be closed.");
+      return;
+    }
+    globalSearchDialog.hide();
+  }
+}
+
 function handleNavbarClickOutside(event) {
+  handleFrappeSearchClickOutside(event);
+
   if (workspaceMenuOpen.value && !eventIsInside(event, workspaceMenu.value)) {
     workspaceMenuOpen.value = false;
   }
