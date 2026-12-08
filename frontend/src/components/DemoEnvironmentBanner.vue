@@ -7,7 +7,7 @@
   >
     <span>{{ t("Explore our HRMS demo, not your live workspace. Demo data resets every night.") }}</span>
     <a
-      href="https://quantumberg.com"
+      href="https://quantumberg.com/Contact"
       target="_blank"
       rel="noopener noreferrer"
       class="font-bold underline underline-offset-2"
