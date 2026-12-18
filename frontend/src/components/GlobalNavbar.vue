@@ -3,6 +3,14 @@
   <header ref="navbarHeader"
     class="sticky top-0 z-30 mb-2 border-b border-[#e9e5f1] bg-white/95 px-3 py-2 shadow-sm sm:px-5 sm:backdrop-blur lg:px-8">
     <div class="flex min-h-10 flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
+      <button type="button"
+        class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#e9e5f1] text-[#625c70] hover:bg-purple-50 hover:text-[#453D89] sm:hidden"
+        :aria-label="t('Open navigation menu')" @click="toggleMobileSidebar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
       <div ref="workspaceMenu" class="relative shrink-0">
         <button type="button"
           class="flex min-h-10 items-center gap-2 rounded-lg border border-[#e9e5f1] bg-white px-2.5 text-left hover:border-[#c9bddf] sm:px-3"
@@ -187,6 +195,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import DemoEnvironmentBanner from "./DemoEnvironmentBanner.vue";
+import { openDeskTranslator } from "../utils/deskTranslator.js";
 
 function t(text) {
   return window.frappe?._ ? window.frappe._(text) : text;
@@ -234,6 +243,17 @@ const profileMenuItems = computed(() => [
 
 function openRoute(route) {
   if (route) window.location.href = route;
+}
+
+function toggleMobileSidebar() {
+  const sidebar = window.frappe?.app?.sidebar;
+  if (typeof sidebar?.toggle_width === "function") {
+    sidebar.toggle_width();
+    sidebar.prevent_scroll?.();
+    return;
+  }
+
+  document.querySelector(".page-title .sidebar-toggle-btn.navbar-brand")?.click();
 }
 
 function loadWorkspaceMenu() {
@@ -490,21 +510,7 @@ function openHrSettings() {
 
 function openTranslator() {
   closeProfileMenu();
-  const openDeskTranslator = window.frappe?.custom_login?.translator?.open;
-  if (typeof openDeskTranslator === "function") return openDeskTranslator();
-
-  let attempts = 0;
-  const retry = () => {
-    const translator = window.frappe?.custom_login?.translator?.open;
-    if (typeof translator === "function") return translator();
-    if (++attempts < 10) return window.setTimeout(retry, 300);
-    if (typeof window.frappe?.set_route === "function") {
-      window.frappe.set_route("List", "Translation");
-    } else {
-      console.error("The Translator is not available.");
-    }
-  };
-  retry();
+  openDeskTranslator().catch((error) => console.error("Could not open Desk Translator:", error));
 }
 
 function signOut() {

@@ -7,6 +7,14 @@
     <header ref="navbarHeader"
       class="dashboard-topbar sticky top-0 z-30 -mx-3 mb-4 border-b border-[#e9e5f1] bg-white/95 px-3 py-2 shadow-sm sm:-mx-5 sm:px-5 sm:backdrop-blur lg:-mx-8 lg:px-8">
       <div class="flex min-h-10 flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
+        <button type="button"
+          class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#e9e5f1] text-[#625c70] hover:bg-purple-50 hover:text-[#453D89] sm:hidden"
+          :aria-label="t('Open navigation menu')" @click="toggleMobileSidebar">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
         <div ref="workspaceMenu" class="relative shrink-0">
           <button type="button"
             class="flex min-h-10 items-center gap-2 rounded-lg border border-[#e9e5f1] bg-white px-2.5 text-left hover:border-[#c9bddf] sm:px-3"
@@ -750,6 +758,9 @@
           <p v-else class="mt-3 text-xs text-gray-600">{{ t("No salary slips overlap this range.") }}</p>
         </article>
 
+      </section>
+
+      <section class="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
         <!-- HOLIDAYS -->
         <article class="rounded-xl border border-[#eeeaf5] bg-white p-4 shadow-sm">
           <div class="flex items-center justify-between gap-2">
@@ -777,7 +788,7 @@
         </article>
 
 
-        <article class="rounded-xl border border-[#eeeaf5] bg-white p-4 shadow-sm xl:col-span-2">
+        <article class="rounded-xl border border-[#eeeaf5] bg-white p-4 shadow-sm">
           <!-- Header -->
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -882,6 +893,7 @@ import {
   h,
 } from "vue";
 import DemoEnvironmentBanner from "../components/DemoEnvironmentBanner.vue";
+import { openDeskTranslator } from "../utils/deskTranslator.js";
 
 function t(text) {
   return window.frappe?._ ? window.frappe._(text) : text;
@@ -1179,6 +1191,17 @@ function openRoute(route) {
   if (route) window.location.href = route;
 }
 
+function toggleMobileSidebar() {
+  const sidebar = window.frappe?.app?.sidebar;
+  if (typeof sidebar?.toggle_width === "function") {
+    sidebar.toggle_width();
+    sidebar.prevent_scroll?.();
+    return;
+  }
+
+  document.querySelector(".page-title .sidebar-toggle-btn.navbar-brand")?.click();
+}
+
 function loadWorkspaceMenu() {
   const links = document.querySelectorAll(
     ".body-sidebar-container .sidebar-items .standard-sidebar-item > a.item-anchor[href]"
@@ -1344,21 +1367,7 @@ function openHrSettings() {
 
 function openTranslator() {
   profileMenuOpen.value = false;
-  const openDeskTranslator = window.frappe?.custom_login?.translator?.open;
-  if (typeof openDeskTranslator === "function") return openDeskTranslator();
-
-  let attempts = 0;
-  const retry = () => {
-    const translator = window.frappe?.custom_login?.translator?.open;
-    if (typeof translator === "function") return translator();
-    if (++attempts < 10) return window.setTimeout(retry, 300);
-    if (typeof window.frappe?.set_route === "function") {
-      window.frappe.set_route("List", "Translation");
-    } else {
-      console.error("The Translator is not available.");
-    }
-  };
-  retry();
+  openDeskTranslator().catch((error) => console.error("Could not open Desk Translator:", error));
 }
 
 function signOut() {
@@ -2085,6 +2094,11 @@ async function applyDateFilter() {
       await loadEmployeeDashboard();
     } else {
       await loadAdminDashboard();
+      // HR and demo admin accounts can also be linked to an Employee record.
+      // Load that user's personal check-ins and shift for the shared cards.
+      if (employee.value.name) {
+        await loadEmployeeDashboard();
+      }
       if (isHR.value) {
         await loadAdminEmployeeCheckins();
       }
@@ -2230,6 +2244,9 @@ async function loadDashboard() {
       await loadEmployeeDashboard();
     } else {
       await loadAdminDashboard();
+      if (employee.value.name) {
+        await loadEmployeeDashboard();
+      }
       if (isHR.value) {
         await loadAdminEmployeeCheckins();
       }
