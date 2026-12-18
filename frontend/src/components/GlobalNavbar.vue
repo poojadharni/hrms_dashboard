@@ -253,7 +253,37 @@ function toggleMobileSidebar() {
     return;
   }
 
-  document.querySelector(".page-title .sidebar-toggle-btn.navbar-brand")?.click();
+  const container = document.querySelector(".body-sidebar-container");
+  if (container) {
+    const expanded = !container.classList.contains("expanded");
+    container.classList.toggle("expanded", expanded);
+    try {
+      localStorage.setItem("sidebar-expanded", String(expanded));
+    } catch {
+      // The sidebar still works when browser storage is unavailable.
+    }
+    document.body.style.overflow = expanded ? "hidden" : "";
+    const mainSection = document.querySelector(".main-section");
+    if (mainSection) mainSection.style.overflow = expanded ? "hidden" : "";
+
+    const overlay = container.querySelector(".overlay");
+    if (overlay && !overlay.dataset.dashboardCloseBound) {
+      overlay.dataset.dashboardCloseBound = "1";
+      overlay.addEventListener("click", () => {
+        container.classList.remove("expanded");
+        document.body.style.overflow = "";
+        if (mainSection) mainSection.style.overflow = "";
+        try {
+          localStorage.setItem("sidebar-expanded", "false");
+        } catch {
+          // Ignore storage errors.
+        }
+      });
+    }
+    return;
+  }
+
+  document.querySelector(".sidebar-toggle-btn, [data-toggle-sidebar]")?.click();
 }
 
 function loadWorkspaceMenu() {
