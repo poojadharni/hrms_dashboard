@@ -246,6 +246,14 @@ function openRoute(route) {
 }
 
 function toggleMobileSidebar() {
+  const nativeToggle = document.querySelector(
+    ".body-sidebar .collapse-sidebar-link.sidebar-toggle-btn"
+  );
+  if (nativeToggle) {
+    nativeToggle.click();
+    return;
+  }
+
   const sidebar = window.frappe?.app?.sidebar;
   if (typeof sidebar?.toggle_width === "function") {
     sidebar.toggle_width();
