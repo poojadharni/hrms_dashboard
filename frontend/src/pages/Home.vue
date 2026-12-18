@@ -1191,6 +1191,26 @@ function openRoute(route) {
   if (route) window.location.href = route;
 }
 
+function setMobileSidebarDomState(container, expanded) {
+  container.classList.toggle("expanded", expanded);
+  const sidebar = window.frappe?.app?.sidebar;
+  if (sidebar && "sidebar_expanded" in sidebar) sidebar.sidebar_expanded = expanded;
+  try {
+    localStorage.setItem("sidebar-expanded", String(expanded));
+  } catch {
+    // The sidebar still works when browser storage is unavailable.
+  }
+  document.body.style.overflow = expanded ? "hidden" : "";
+  const mainSection = document.querySelector(".main-section");
+  if (mainSection) mainSection.style.overflow = expanded ? "hidden" : "";
+
+  const overlay = container.querySelector(".overlay");
+  if (overlay && !overlay.dataset.dashboardCloseBound) {
+    overlay.dataset.dashboardCloseBound = "1";
+    overlay.addEventListener("click", () => setMobileSidebarDomState(container, false));
+  }
+}
+
 function toggleMobileSidebar() {
   const container = document.querySelector(".body-sidebar-container");
   console.info("[HRMS sidebar] hamburger clicked", {
@@ -1215,42 +1235,27 @@ function toggleMobileSidebar() {
 
   const sidebar = window.frappe?.app?.sidebar;
   if (typeof sidebar?.toggle_width === "function") {
+    const expandedBefore = container?.classList.contains("expanded") ?? false;
     console.info("[HRMS sidebar] using frappe.app.sidebar.toggle_width()");
     sidebar.toggle_width();
     sidebar.prevent_scroll?.();
-    requestAnimationFrame(() => console.info("[HRMS sidebar] state after API toggle", {
-      expanded: container?.classList.contains("expanded") ?? null,
-    }));
+    requestAnimationFrame(() => {
+      let expanded = container?.classList.contains("expanded") ?? null;
+      console.info("[HRMS sidebar] state after API toggle", { expanded });
+      if (container && expanded === expandedBefore) {
+        console.warn("[HRMS sidebar] Frappe API did not change the DOM state; applying the requested state directly");
+        setMobileSidebarDomState(container, !expandedBefore);
+        expanded = container.classList.contains("expanded");
+        console.info("[HRMS sidebar] state after direct state sync", { expanded });
+      }
+    });
     return;
   }
 
   if (container) {
     const expanded = !container.classList.contains("expanded");
     console.info("[HRMS sidebar] using direct DOM fallback", { expanded });
-    container.classList.toggle("expanded", expanded);
-    try {
-      localStorage.setItem("sidebar-expanded", String(expanded));
-    } catch {
-      // The sidebar still works when browser storage is unavailable.
-    }
-    document.body.style.overflow = expanded ? "hidden" : "";
-    const mainSection = document.querySelector(".main-section");
-    if (mainSection) mainSection.style.overflow = expanded ? "hidden" : "";
-
-    const overlay = container.querySelector(".overlay");
-    if (overlay && !overlay.dataset.dashboardCloseBound) {
-      overlay.dataset.dashboardCloseBound = "1";
-      overlay.addEventListener("click", () => {
-        container.classList.remove("expanded");
-        document.body.style.overflow = "";
-        if (mainSection) mainSection.style.overflow = "";
-        try {
-          localStorage.setItem("sidebar-expanded", "false");
-        } catch {
-          // Ignore storage errors.
-        }
-      });
-    }
+    setMobileSidebarDomState(container, expanded);
     requestAnimationFrame(() => console.info("[HRMS sidebar] state after DOM fallback", {
       expanded: container.classList.contains("expanded"),
     }));
