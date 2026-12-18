@@ -246,24 +246,39 @@ function openRoute(route) {
 }
 
 function toggleMobileSidebar() {
+  const container = document.querySelector(".body-sidebar-container");
+  console.info("[HRMS sidebar] hamburger clicked", {
+    sidebarContainerFound: Boolean(container),
+    expandedBeforeClick: container?.classList.contains("expanded") ?? null,
+    frappeSidebarAvailable: typeof window.frappe?.app?.sidebar?.toggle_width === "function",
+  });
+
   const nativeToggle = document.querySelector(
     ".body-sidebar .collapse-sidebar-link.sidebar-toggle-btn"
   );
   if (nativeToggle) {
+    console.info("[HRMS sidebar] using Frappe's native sidebar toggle");
     nativeToggle.click();
+    requestAnimationFrame(() => console.info("[HRMS sidebar] state after native toggle", {
+      expanded: container?.classList.contains("expanded") ?? null,
+    }));
     return;
   }
 
   const sidebar = window.frappe?.app?.sidebar;
   if (typeof sidebar?.toggle_width === "function") {
+    console.info("[HRMS sidebar] using frappe.app.sidebar.toggle_width()");
     sidebar.toggle_width();
     sidebar.prevent_scroll?.();
+    requestAnimationFrame(() => console.info("[HRMS sidebar] state after API toggle", {
+      expanded: container?.classList.contains("expanded") ?? null,
+    }));
     return;
   }
 
-  const container = document.querySelector(".body-sidebar-container");
   if (container) {
     const expanded = !container.classList.contains("expanded");
+    console.info("[HRMS sidebar] using direct DOM fallback", { expanded });
     container.classList.toggle("expanded", expanded);
     try {
       localStorage.setItem("sidebar-expanded", String(expanded));
@@ -288,10 +303,19 @@ function toggleMobileSidebar() {
         }
       });
     }
+    requestAnimationFrame(() => console.info("[HRMS sidebar] state after DOM fallback", {
+      expanded: container.classList.contains("expanded"),
+    }));
     return;
   }
 
-  document.querySelector(".sidebar-toggle-btn, [data-toggle-sidebar]")?.click();
+  const fallbackToggle = document.querySelector(".sidebar-toggle-btn, [data-toggle-sidebar]");
+  if (fallbackToggle) {
+    console.info("[HRMS sidebar] using alternate Desk toggle", fallbackToggle);
+    fallbackToggle.click();
+  } else {
+    console.error("[HRMS sidebar] no sidebar container or Frappe toggle was found");
+  }
 }
 
 function loadWorkspaceMenu() {
