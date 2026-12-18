@@ -491,11 +491,20 @@ function openHrSettings() {
 function openTranslator() {
   closeProfileMenu();
   const openDeskTranslator = window.frappe?.custom_login?.translator?.open;
-  if (typeof openDeskTranslator !== "function") {
-    console.error("The Desk Translator is not available.");
-    return;
-  }
-  openDeskTranslator();
+  if (typeof openDeskTranslator === "function") return openDeskTranslator();
+
+  let attempts = 0;
+  const retry = () => {
+    const translator = window.frappe?.custom_login?.translator?.open;
+    if (typeof translator === "function") return translator();
+    if (++attempts < 10) return window.setTimeout(retry, 300);
+    if (typeof window.frappe?.set_route === "function") {
+      window.frappe.set_route("List", "Translation");
+    } else {
+      console.error("The Translator is not available.");
+    }
+  };
+  retry();
 }
 
 function signOut() {

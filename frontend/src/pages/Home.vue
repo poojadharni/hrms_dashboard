@@ -1345,12 +1345,20 @@ function openHrSettings() {
 function openTranslator() {
   profileMenuOpen.value = false;
   const openDeskTranslator = window.frappe?.custom_login?.translator?.open;
-  if (typeof openDeskTranslator !== "function") {
-    console.error("The Desk Translator is not available.");
-    return;
-  }
+  if (typeof openDeskTranslator === "function") return openDeskTranslator();
 
-  openDeskTranslator();
+  let attempts = 0;
+  const retry = () => {
+    const translator = window.frappe?.custom_login?.translator?.open;
+    if (typeof translator === "function") return translator();
+    if (++attempts < 10) return window.setTimeout(retry, 300);
+    if (typeof window.frappe?.set_route === "function") {
+      window.frappe.set_route("List", "Translation");
+    } else {
+      console.error("The Translator is not available.");
+    }
+  };
+  retry();
 }
 
 function signOut() {
@@ -1733,14 +1741,31 @@ async function loadEmployeeDashboard() {
     leave_type: row.leave_type || "Leave",
   }));
 
-  // Only today's check-in state determines the live check-in/out button.
-  lastCheckin.value = rangeIncludesToday.value
-    ? dateCheckins.value
-      .filter((row) => String(row.time || "").slice(0, 10) === todayISO)
-      .sort((a, b) => String(a.time).localeCompare(String(b.time)))[
-    dateCheckins.value.filter((row) => String(row.time || "").slice(0, 10) === todayISO).length - 1
-    ] || null
-    : null;
+  // Restore today's live attendance independently from the selected-range
+  // records so the card reliably returns to the last IN/OUT after refresh.
+  if (rangeIncludesToday.value) {
+    try {
+      const todayCheckins = await getList("Employee Checkin", {
+        fields: ["name", "time", "log_type"],
+        filters: [
+          ["employee", "=", id],
+          ["time", ">=", `${todayISO} 00:00:00`],
+          ["time", "<=", `${todayISO} 23:59:59`],
+        ],
+        orderBy: "time desc",
+        limit: 1,
+      });
+      lastCheckin.value = todayCheckins[0] || null;
+    } catch (error) {
+      console.warn("Could not restore today's check-in state:", error);
+      const todayCheckins = dateCheckins.value
+        .filter((row) => String(row.time || "").slice(0, 10) === todayISO)
+        .sort((a, b) => String(b.time).localeCompare(String(a.time)));
+      lastCheckin.value = todayCheckins[0] || null;
+    }
+  } else {
+    lastCheckin.value = null;
+  }
 
   await loadShiftForRange(id, start, end);
   await loadHolidays();
@@ -1771,19 +1796,24 @@ async function loadShiftForRange(employeeId, start, end) {
         ["employee", "=", employeeId],
         ["docstatus", "=", 1],
         ["start_date", "<=", end],
-        ["end_date", ">=", start],
       ],
       orderBy: "start_date desc",
-      limit: 20,
+      limit: 100,
     });
 
-    currentShift.value = assignments[0] || null;
+    currentShift.value = assignments.find((assignment) =>
+      !assignment.end_date || assignment.end_date >= start
+    ) || null;
 
     if (currentShift.value?.shift_type) {
-      const response = await frappeRequest(
-        `/api/resource/Shift%20Type/${encodeURIComponent(currentShift.value.shift_type)}`
-      );
-      currentShift.value = { ...currentShift.value, ...response.data };
+      try {
+        const response = await frappeRequest(
+          `/api/resource/Shift%20Type/${encodeURIComponent(currentShift.value.shift_type)}`
+        );
+        currentShift.value = { ...currentShift.value, ...response.data };
+      } catch (error) {
+        console.warn("Could not load shift type details:", error);
+      }
     }
   } catch (error) {
     console.warn("Could not load shift assignment:", error);
